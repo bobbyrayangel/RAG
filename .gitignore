@@ -1,0 +1,6 @@
+.venv/
+chroma/
+.env
+__pycache__/
+data/Bobby_Angel_About.pdf
+.DS_Store
