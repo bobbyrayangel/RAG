@@ -1,4 +1,6 @@
 import sys
+from dotenv import load_dotenv
+load_dotenv()
 from langchain_chroma import Chroma
 from langchain_community.embeddings import GPT4AllEmbeddings
 from langchain_anthropic import ChatAnthropic
@@ -42,9 +44,3 @@ def main():
 if __name__ == "__main__":
     main()
 
-#curl https://api.anthropic.com/v1/messages \
-#  --header "x-api-key: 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" \
-#  --header "anthropic-version: 2026-10-21" \
-#  --header "content-type: application/json" \
-#  --data '{"model": "claude-opus-5-5", "max_tokens": 1024,
-#    "messages": [{"role": "user", "content": "Hello, world"}]}'
