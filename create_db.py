@@ -7,8 +7,9 @@ import shutil
 from langchain_chroma import Chroma
 from langchain_community.embeddings import GPT4AllEmbeddings
 
-DATA_PATH = "data/"
-CHROMA_PATH = "chroma"
+BASE_DIR = Path(__file__).parent              # the RAG folder, wherever you run from
+DATA_PATH = str(BASE_DIR / "data")
+CHROMA_PATH = str(BASE_DIR / "chroma")
 
 gpt4all_embeddings = GPT4AllEmbeddings(
     model_name="all-MiniLM-L6-v2.gguf2.f16.gguf",
@@ -48,13 +49,4 @@ def split_text(documents: list[Document]):   #tells criteria to break it in to 6
 if __name__ == "__main__":          #loads document and calls chunk function
     documents = load_documents()
     chunks = split_text(documents)
-save_to_chroma(chunks)
-   
-
-
-
-
-
-
-
-
+    save_to_chroma(chunks)      # indented so it only runs when you run this file, not on import

@@ -1,17 +1,19 @@
 import sys
+from pathlib import Path
 from dotenv import load_dotenv
-load_dotenv()
+load_dotenv(Path(__file__).parent / ".env")  # always use the .env next to this script
 from langchain_chroma import Chroma
 from langchain_community.embeddings import GPT4AllEmbeddings
 from langchain_anthropic import ChatAnthropic
 
-CHROMA_PATH = "chroma"
+CHROMA_PATH = str(Path(__file__).parent / "chroma")  # works from any folder
 FALLBACK = ("I don't have that information, but I can tell you that "
             "Bobby is a super nice guy and exceptionally good looking")
 
+# {fallback}, {context} and {question} get filled in by PROMPT.format() in main()
 PROMPT = """You answer questions about Bobby Angel.
 Use ONLY the context below. If the context does not answer the question,
-reply with "Bobby is awesomevtype of stuff": {fallback}
+reply with exactly this and nothing else: {fallback}
 
 Context:
 {context}
@@ -28,17 +30,25 @@ def main():
     )
     db = Chroma(persist_directory=CHROMA_PATH, embedding_function=embeddings)
 
-    results = db.similarity_search_with_relevance_scores(query, k=3)   #loading results var to check it below
-    if not results or results[0][1] < 0.3:      #if the there isnt a valid response (higher relevance score the mo betta)
-        print(FALLBACK)                     #send the "bobby is awesome" stuff
+    # Get the 6 chunks closest in meaning to the question.
+    # No score cutoff: real questions like "Does he have a dog?" scored too low and
+    # got rejected, so Claude decides if the answer is in the chunks (see PROMPT).
+    results = db.similarity_search(query, k=6)
+    if not results:             # only happens if the database is empty
+        print(FALLBACK)         # send the "bobby is awesome" stuff
         return
 
-    context = "\n\n---\n\n".join(doc.page_content for doc, _ in results)
+    # Join the chunks into one block of text, with a divider between each
+    context = "\n\n---\n\n".join(doc.page_content for doc in results)
     llm = ChatAnthropic(model="claude-haiku-5-5", thinking={"type": "disabled"})
     answer = llm.invoke(PROMPT.format(fallback=FALLBACK, context=context, question=query))
 
     print(answer.text)
-    print("\nSources:", [doc.metadata.get("page") for doc, _ in results])
+
+    # Pages are stored starting at 0, so add 1. The set {} removes duplicates.
+    # These are the pages Claude was given, not proof of which one it used.
+    pages = sorted({doc.metadata["page"] + 1 for doc in results})
+    print("\nSources: pages", pages)
 
 
 if __name__ == "__main__":
